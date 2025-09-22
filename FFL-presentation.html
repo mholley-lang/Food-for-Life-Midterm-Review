@@ -1,0 +1,1460 @@
+<script>
+        let currentSlideIndex = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        
+        document.getElementById('totalSlides').textContent = totalSlides;
+
+        // Interactive Functions
+        function showQuizAnswer(element, correctAnswer) {
+            const options = element.querySelectorAll('.quiz-option');
+            options.forEach(option => {
+                const isCorrect = option.getAttribute('data-answer') === 'correct';
+                option.classList.add(isCorrect ? 'correct' : 'incorrect');
+                option.style.pointerEvents = 'none';
+            });
+        }
+
+        function highlightStep(element, info) {
+            // Remove previous highlights
+            document.querySelectorAll('.diagram-step').forEach(step => {
+                step.classList.remove('glow-effect');
+            });
+            
+            // Add highlight to clicked step
+            element.classList.add('glow-effect');
+            
+            // Show info
+            document.getElementById('step-info').innerHTML = `<strong>${element.textContent}:</strong> ${info}`;
+        }
+
+        function flipCard(card) {
+            card.classList.toggle('flipped');
+        }
+
+        function showNutrientInfo(nutrient) {
+            const info = {
+                'carbs': 'Body\'s main energy source. Found in grains, fruits, and vegetables. Should provide 45-65% of daily calories.',
+                'protein': 'Building blocks for muscles, enzymes, and hormones. Found in meat, beans, dairy, and nuts.',
+                'fats': 'Essential for brain function and vitamin absorption. Include healthy fats from olive oil, avocados, and fish.',
+                'vitamins': 'Regulate body processes. Water-soluble (B, C) need daily replacement. Fat-soluble (A, D, E, K) are stored.',
+                'minerals': 'Build strong bones and teeth, help muscles function. Include calcium, iron, potassium, and zinc.',
+                'water': 'Most important nutrient! Regulates temperature, transports nutrients, removes waste. Need 8+ cups daily.'
+            };
+            
+            // Remove glow from all
+            document.querySelectorAll('.diagram-step').forEach(step => {
+                step.classList.remove('glow-effect');
+            });
+            
+            // Add glow to clicked
+            event.target.classList.add('glow-effect');
+            
+            document.getElementById('nutrient-info').innerHTML = `<strong>${event.target.textContent}:</strong> ${info[nutrient]}`;
+        }
+
+        function toggleExpand(card) {
+            const expandable = card.querySelector('.expandable') || card;
+            const btn = card.querySelector('.expand-btn');
+            
+            if (expandable.classList.contains('collapsed')) {
+                expandable.classList.remove('collapsed');
+                expandable.classList.add('expanded');
+                if (btn) btn.textContent = '▲ Click to Collapse';
+            } else {
+                expandable.classList.remove('expanded');
+                expandable.classList.add('collapsed');
+                if (btn) btn.textContent = '▼ Click to Expand';
+            }
+        }
+
+        function showTimelineInfo(element, info) {
+            // Remove active from all
+            document.querySelectorAll('.timeline-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Add active to clicked
+            element.classList.add('active');
+            
+            // Show info
+            document.getElementById('timeline-info').innerHTML = `<strong>Nutritional Focus:</strong> ${info}`;
+        }
+
+        // Drag and Drop Functions
+        let draggedNutrient = null;
+        let droppedOrder = [];
+
+        function dragNutrient(event) {
+            draggedNutrient = event.target;
+            event.target.classList.add('dragging');
+            event.dataTransfer.setData('text/plain', '');
+        }
+
+        function allowDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('drag-over');
+        }
+
+        function dropNutrient(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('drag-over');
+            
+            if (draggedN<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nutrition & Digestive System Presentation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .presentation-container {
+            width: 90vw;
+            height: 90vh;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .slide-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .slide.prev {
+            transform: translateX(-100%);
+        }
+
+        .slide h2 {
+            color: #2c3e50;
+            font-size: 2.2rem;
+            margin-bottom: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .slide h2:after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border-radius: 2px;
+        }
+
+        .slide-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 20px 0;
+        }
+
+        .content-card {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #4ecdc4;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .content-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        .content-card h3 {
+            color: #2c3e50;
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+        }
+
+        .content-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .content-card li {
+            margin: 10px 0;
+            padding-left: 25px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .content-card li:before {
+            content: '▶';
+            position: absolute;
+            left: 0;
+            color: #4ecdc4;
+            font-size: 12px;
+        }
+
+        .diagram {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            border: 2px dashed #3498db;
+        }
+
+        .diagram-flow {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .diagram-step {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .diagram-step:not(:last-child):after {
+            content: '→';
+            position: absolute;
+            right: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+            color: #3498db;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .slide-counter {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .highlight-box {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e53);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        @media (max-width: 768px) {
+            .slide {
+                padding: 20px;
+            }
+            
+            .slide h2 {
+                font-size: 1.8rem;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+            
+            .diagram-flow {
+                flex-direction: column;
+            }
+            
+            .diagram-step:after {
+                content: '↓';
+                right: 50%;
+                bottom: -30px;
+                top: auto;
+                transform: translateX(50%);
+            }
+        }
+
+        .fade-in {
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Interactive Elements */
+        .quiz-question {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .quiz-question:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .quiz-options {
+            margin-top: 15px;
+        }
+
+        .quiz-option {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 15px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .quiz-option:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(5px);
+        }
+
+        .quiz-option.correct {
+            background: #2ecc71;
+            border-color: #27ae60;
+            animation: pulse 0.6s ease;
+        }
+
+        .quiz-option.incorrect {
+            background: #e74c3c;
+            border-color: #c0392b;
+            animation: shake 0.6s ease;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .interactive-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            border-left: 5px solid #3498db;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .interactive-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .interactive-card:hover::before {
+            left: 100%;
+        }
+
+        .interactive-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+            border-left-color: #e74c3c;
+        }
+
+        .flip-card {
+            perspective: 1000px;
+            height: 200px;
+            margin: 15px 0;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .flip-card-front {
+            background: linear-gradient(135deg, #ff6b6b, #4ecdc4);
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .flip-card-back {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .drag-drop-area {
+            min-height: 100px;
+            border: 3px dashed #3498db;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            background: rgba(52, 152, 219, 0.1);
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .drag-drop-area.drag-over {
+            border-color: #2ecc71;
+            background: rgba(46, 204, 113, 0.2);
+            transform: scale(1.02);
+        }
+
+        .draggable-item {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 25px;
+            margin: 5px;
+            display: inline-block;
+            cursor: move;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+
+        .draggable-item:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .draggable-item.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+            border-radius: 5px;
+            transition: width 0.8s ease;
+        }
+
+        .expandable {
+            transition: max-height 0.5s ease;
+            overflow: hidden;
+        }
+
+        .expandable.collapsed {
+            max-height: 60px;
+        }
+
+        .expandable.expanded {
+            max-height: 500px;
+        }
+
+        .expand-btn {
+            background: none;
+            border: none;
+            color: #3498db;
+            cursor: pointer;
+            font-weight: bold;
+            padding: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .expand-btn:hover {
+            color: #2980b9;
+            transform: scale(1.1);
+        }
+
+        .interactive-timeline {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .timeline-item {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid #3498db;
+            opacity: 0.7;
+        }
+
+        .timeline-item:hover, .timeline-item.active {
+            opacity: 1;
+            transform: translateX(10px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-left-color: #e74c3c;
+        }
+
+        .glow-effect {
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 5px #4ecdc4;
+            }
+            to {
+                box-shadow: 0 0 20px #4ecdc4, 0 0 30px #4ecdc4;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <div class="header">
+            <h1>🍎 Food for Life</h1>
+            <p style="font-size: 1.4rem; font-weight: bold;">Midterm Review</p>
+        </div>
+
+        <div class="slide-container">
+            <!-- Slide 1: Title Slide -->
+            <div class="slide active">
+                <div class="slide-content">
+                    <h2>Welcome to Food for Life</h2>
+                    <div class="highlight-box">
+                        <h3>What We'll Cover Today</h3>
+                        <p>From digestion to pregnancy nutrition - everything you need to know!</p>
+                    </div>
+                    <div class="content-grid">
+                        <div class="content-card fade-in">
+                            <h3>📚 10 Key Topics</h3>
+                            <ul>
+                                <li>Digestive System</li>
+                                <li>Nutrient Absorption</li>
+                                <li>Essential Nutrients</li>
+                                <li>Menu Planning</li>
+                                <li>Special Diets</li>
+                            </ul>
+                        </div>
+                        <div class="content-card fade-in">
+                            <h3>🎯 Learning Goals</h3>
+                            <ul>
+                                <li>Understand body systems</li>
+                                <li>Apply nutrition knowledge</li>
+                                <li>Plan healthy meals</li>
+                                <li>Address special needs</li>
+                                <li>Promote wellness</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 2: Digestive System -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>🫁 Digestive System Structure & Function</h2>
+                    
+                    <div class="quiz-question" onclick="showQuizAnswer(this, 'mouth')">
+                        <strong>🤔 Quick Quiz:</strong> Which part of the digestive system performs mechanical breakdown?
+                        <div class="quiz-options">
+                            <div class="quiz-option" data-answer="incorrect">Stomach</div>
+                            <div class="quiz-option" data-answer="incorrect">Small intestine</div>
+                            <div class="quiz-option" data-answer="correct">Mouth</div>
+                            <div class="quiz-option" data-answer="incorrect">Esophagus</div>
+                        </div>
+                    </div>
+
+                    <div class="diagram">
+                        <h3>The Journey of Food - Click Each Step!</h3>
+                        <div class="diagram-flow">
+                            <div class="diagram-step interactive-card" onclick="highlightStep(this, 'Chewing and saliva begin digestion')">Mouth</div>
+                            <div class="diagram-step interactive-card" onclick="highlightStep(this, 'Muscular tube pushes food down')">Esophagus</div>
+                            <div class="diagram-step interactive-card" onclick="highlightStep(this, 'Acid breaks down food, churning action')">Stomach</div>
+                            <div class="diagram-step interactive-card" onclick="highlightStep(this, 'Most nutrient absorption happens here')">Small Intestine</div>
+                            <div class="diagram-step interactive-card" onclick="highlightStep(this, 'Water absorption and waste formation')">Large Intestine</div>
+                        </div>
+                        <div id="step-info" style="margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.9); border-radius: 10px; min-height: 50px;">
+                            <em>Click on each organ above to learn what happens there!</em>
+                        </div>
+                    </div>
+                    
+                    <div class="two-column">
+                        <div class="flip-card" onclick="flipCard(this)">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h3>Mechanical Digestion<br>🔄 Click to Learn More</h3>
+                                </div>
+                                <div class="flip-card-back">
+                                    <div>
+                                        <strong>Mechanical Digestion:</strong><br>
+                                        • Chewing in the mouth<br>
+                                        • Stomach churning action<br>
+                                        • Physical breakdown of food
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flip-card" onclick="flipCard(this)">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h3>Chemical Digestion<br>🧪 Click to Learn More</h3>
+                                </div>
+                                <div class="flip-card-back">
+                                    <div>
+                                        <strong>Chemical Digestion:</strong><br>
+                                        • Enzymes break down nutrients<br>
+                                        • Acid in stomach<br>
+                                        • Bile from liver
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 3: Nutrient Absorption -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>🔄 Nutrient Absorption & Bioavailability</h2>
+                    <div class="highlight-box">
+                        <strong>Bioavailability:</strong> The amount of a nutrient that your body can actually absorb and use
+                    </div>
+                    <div class="content-grid">
+                        <div class="content-card">
+                            <h3>Water-Soluble Vitamins</h3>
+                            <ul>
+                                <li>B vitamins and Vitamin C</li>
+                                <li>Excess eliminated in urine</li>
+                                <li>Need regular replenishment</li>
+                                <li>Not stored in large amounts</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Fat-Soluble Vitamins</h3>
+                            <ul>
+                                <li>Vitamins A, D, E, K</li>
+                                <li>Stored in body fat</li>
+                                <li>Can accumulate over time</li>
+                                <li>Risk of toxicity if excessive</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 4: Essential Nutrients -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>🥗 Essential Nutrients & Energy Sources</h2>
+                    
+                    <div class="drag-drop-area" id="nutrient-dropper" ondrop="dropNutrient(event)" ondragover="allowDrop(event)">
+                        <strong>🎯 Drag & Drop Challenge:</strong><br>
+                        Drag the nutrients below into the correct order of energy priority for teens!<br>
+                        <div id="dropped-nutrients" style="margin-top: 10px; min-height: 40px;"></div>
+                    </div>
+                    
+                    <div style="text-align: center; margin: 20px 0;">
+                        <div class="draggable-item" draggable="true" ondragstart="dragNutrient(event)" data-nutrient="carbs" data-priority="1">Carbohydrates</div>
+                        <div class="draggable-item" draggable="true" ondragstart="dragNutrient(event)" data-nutrient="protein" data-priority="2">Proteins</div>
+                        <div class="draggable-item" draggable="true" ondragstart="dragNutrient(event)" data-nutrient="fats" data-priority="3">Fats</div>
+                        <button onclick="checkNutrientOrder()" class="nav-btn" style="margin-left: 20px;">Check Answer!</button>
+                    </div>
+
+                    <div class="diagram">
+                        <h3>The Six Classes of Essential Nutrients</h3>
+                        <div class="diagram-flow">
+                            <div class="diagram-step interactive-card glow-effect" onclick="showNutrientInfo('carbs')">Carbohydrates</div>
+                            <div class="diagram-step interactive-card" onclick="showNutrientInfo('protein')">Proteins</div>
+                            <div class="diagram-step interactive-card" onclick="showNutrientInfo('fats')">Fats</div>
+                            <div class="diagram-step interactive-card" onclick="showNutrientInfo('vitamins')">Vitamins</div>
+                            <div class="diagram-step interactive-card" onclick="showNutrientInfo('minerals')">Minerals</div>
+                            <div class="diagram-step interactive-card" onclick="showNutrientInfo('water')">Water</div>
+                        </div>
+                        <div id="nutrient-info" style="margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.9); border-radius: 10px; min-height: 50px;">
+                            <em>Click on each nutrient above to learn about its function!</em>
+                        </div>
+                    </div>
+                    
+                    <div class="content-grid">
+                        <div class="interactive-card expandable collapsed" onclick="toggleExpand(this)">
+                            <h3>Primary Energy for Teens <span class="expand-btn">▼ Click to Expand</span></h3>
+                            <div class="expandable-content">
+                                <ul>
+                                    <li><strong>Carbohydrates:</strong> 45-65% of calories</li>
+                                    <li>Body's preferred fuel source</li>
+                                    <li>Essential for brain function</li>
+                                    <li>Found in grains, fruits, vegetables</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="interactive-card expandable collapsed" onclick="toggleExpand(this)">
+                            <h3>Water as Essential Nutrient <span class="expand-btn">▼ Click to Expand</span></h3>
+                            <div class="expandable-content">
+                                <ul>
+                                    <li>Regulates body temperature</li>
+                                    <li>Transports nutrients</li>
+                                    <li>Removes waste products</li>
+                                    <li>Maintains cellular function</li>
+                                    <li>Makes up 60% of body weight</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 5: Menu Planning -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>📋 Menu Planning & Dietary Guidelines</h2>
+                    <div class="two-column">
+                        <div class="content-card">
+                            <h3>Nutrient Dense Foods</h3>
+                            <ul>
+                                <li>Sweet potatoes vs. potato chips</li>
+                                <li>High nutrition per calorie</li>
+                                <li>Whole fruits vs. fruit snacks</li>
+                                <li>Lean proteins and whole grains</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Healthy Cooking Methods</h3>
+                            <ul>
+                                <li><strong>Best:</strong> Steaming vegetables</li>
+                                <li>Grilling and baking</li>
+                                <li>Light sautéing</li>
+                                <li>Avoid: Deep frying, excessive oil</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="highlight-box">
+                        <strong>Healthy Substitutions:</strong> Greek yogurt for heavy cream • Herbs/spices for salt • Whole grains for refined
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 6: Food Allergies -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>🚨 Food Allergies & Intolerances</h2>
+                    <div class="content-grid">
+                        <div class="content-card">
+                            <h3>Food Allergies</h3>
+                            <ul>
+                                <li><strong>Triggered by:</strong> Immune system</li>
+                                <li>Can be life-threatening</li>
+                                <li>Common: nuts, shellfish, eggs</li>
+                                <li>Requires complete avoidance</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Celiac Disease</h3>
+                            <ul>
+                                <li>Autoimmune reaction to gluten</li>
+                                <li>Found in wheat, barley, rye</li>
+                                <li>Substitute with rice/almond flour</li>
+                                <li>Read labels carefully</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="highlight-box">
+                        Always check ingredient labels and prepare foods safely to prevent cross-contamination
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 7: Lifestyle Factors -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>🏠 Lifestyle Factors & Food Access</h2>
+                    <div class="content-grid">
+                        <div class="content-card">
+                            <h3>Impact of Low Income</h3>
+                            <ul>
+                                <li>Limited access to fresh foods</li>
+                                <li>Reliance on processed foods</li>
+                                <li>Food deserts in communities</li>
+                                <li>Less variety in diet</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Making Healthy Restaurant Choices</h3>
+                            <ul>
+                                <li>Grilled vs. fried options</li>
+                                <li>Salads with dressing on side</li>
+                                <li>Water instead of sugary drinks</li>
+                                <li>Smaller portion sizes</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="content-card">
+                        <h3>🍎 Nutrition Safety Net Programs</h3>
+                        <ul>
+                            <li><strong>SNAP:</strong> Food assistance for families</li>
+                            <li><strong>WIC:</strong> Women, Infants, and Children program</li>
+                            <li><strong>School Nutrition:</strong> Free/reduced meals</li>
+                            <li><strong>Food Banks:</strong> Community resources</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 8: Pregnancy Nutrition -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>🤱 Pregnancy Nutrition Basics</h2>
+                    
+                    <div class="quiz-question" onclick="showQuizAnswer(this, 'before_birth')">
+                        <strong>🤔 When do nutrient needs begin?</strong>
+                        <div class="quiz-options">
+                            <div class="quiz-option" data-answer="incorrect">Adulthood</div>
+                            <div class="quiz-option" data-answer="incorrect">Infancy</div>
+                            <div class="quiz-option" data-answer="correct">Before Birth</div>
+                            <div class="quiz-option" data-answer="incorrect">Older Adulthood</div>
+                        </div>
+                    </div>
+                    
+                    <div class="highlight-box">
+                        Nutritional needs begin BEFORE BIRTH - proper nutrition starts with conception!
+                    </div>
+                    
+                    <div class="interactive-timeline">
+                        <h3>📅 Pregnancy Timeline - Click Each Stage!</h3>
+                        <div class="timeline-item" onclick="showTimelineInfo(this, 'First trimester: Neural tube development, folate crucial')">
+                            <strong>First Trimester (0-12 weeks)</strong> - Critical organ development
+                        </div>
+                        <div class="timeline-item" onclick="showTimelineInfo(this, 'Second trimester: Rapid growth, increased iron needs')">
+                            <strong>Second Trimester (13-27 weeks)</strong> - Growth acceleration
+                        </div>
+                        <div class="timeline-item" onclick="showTimelineInfo(this, 'Third trimester: Brain development, calcium for bones')">
+                            <strong>Third Trimester (28-40 weeks)</strong> - Final development
+                        </div>
+                        <div id="timeline-info" style="background: rgba(255,255,255,0.9); padding: 15px; border-radius: 10px; margin-top: 15px; min-height: 50px;">
+                            <em>Click on each trimester to learn about specific nutritional needs!</em>
+                        </div>
+                    </div>
+                    
+                    <div class="content-grid">
+                        <div class="flip-card" onclick="flipCard(this)">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h3>Critical Nutrients<br>💊 Click to Reveal</h3>
+                                </div>
+                                <div class="flip-card-back">
+                                    <div style="font-size: 0.9rem;">
+                                        <strong>Folate:</strong> Prevents neural tube defects<br>
+                                        <strong>Iron:</strong> Prevents anemia<br>
+                                        <strong>Calcium:</strong> Bone development<br>
+                                        <strong>Protein:</strong> Growth and development
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flip-card" onclick="flipCard(this)">
+                            <div class="flip-card-inner">
+                                <div class="flip-card-front">
+                                    <h3>Teen Pregnancy Concerns<br>⚠️ Click to Learn</h3>
+                                </div>
+                                <div class="flip-card-back">
+                                    <div style="font-size: 0.9rem;">
+                                        <strong>Higher needs:</strong> Iron and calcium<br>
+                                        <strong>Challenge:</strong> Still growing themselves<br>
+                                        <strong>Risk:</strong> Competition for nutrients<br>
+                                        <strong>Solution:</strong> Extra support needed
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="interactive-card expandable collapsed" onclick="toggleExpand(this)">
+                        <h3>🔄 Maternal-Fetal Nutrient Transfer <span class="expand-btn">▼ Click for Details</span></h3>
+                        <div class="expandable-content">
+                            <p><strong>Important Concept:</strong> If mother's diet is inadequate, nutrients may be taken from her tissues to support fetal development, potentially harming maternal health.</p>
+                            <p><strong>Examples:</strong> Calcium from mother's bones, iron from mother's stores</p>
+                            <p><strong>Prevention:</strong> Adequate maternal nutrition protects both mother and baby</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 9: Pregnancy Complications -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>⚠️ Pregnancy Complications & Management</h2>
+                    <div class="content-grid">
+                        <div class="content-card">
+                            <h3>Managing Nausea (First Trimester)</h3>
+                            <ul>
+                                <li>Small, frequent meals</li>
+                                <li>Avoid empty stomach</li>
+                                <li>Bland, easy-to-digest foods</li>
+                                <li>Ginger may help</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Managing Hemorrhoids</h3>
+                            <ul>
+                                <li>Increase dietary fiber</li>
+                                <li>Drink plenty of fluids</li>
+                                <li>Regular gentle exercise</li>
+                                <li>Prevent constipation</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="content-card">
+                        <h3>🚨 Pre-eclampsia</h3>
+                        <ul>
+                            <li>High blood pressure + protein in urine</li>
+                            <li>Requires medical management</li>
+                            <li>May need dietary sodium restriction</li>
+                            <li>Close monitoring essential</li>
+                        </ul>
+                    </div>
+                    <div class="highlight-box">
+                        <strong>Foods to Avoid:</strong> High caffeine, raw fish, unpasteurized products, excessive vitamin A
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 10: Infant Nutrition -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>👶 Infant Nutrition & Feeding</h2>
+                    <div class="content-grid">
+                        <div class="content-card">
+                            <h3>Feeding Frequency</h3>
+                            <ul>
+                                <li><strong>Newborns:</strong> Every 2-3 hours</li>
+                                <li>8-12 times per day</li>
+                                <li>Follow infant's hunger cues</li>
+                                <li>Night feedings normal</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Breast Milk Stages</h3>
+                            <ul>
+                                <li><strong>Colostrum:</strong> First few days</li>
+                                <li>High in antibodies, less fat</li>
+                                <li><strong>Mature milk:</strong> Higher fat content</li>
+                                <li>Composition changes over time</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="two-column">
+                        <div class="content-card">
+                            <h3>Breastfeeding Benefits</h3>
+                            <ul>
+                                <li>Perfect nutrition for baby</li>
+                                <li>Immune system support</li>
+                                <li>Reduced breast cancer risk (mom)</li>
+                                <li>Convenient and cost-effective</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Formula Safety</h3>
+                            <ul>
+                                <li>Use sterilized bottles/nipples</li>
+                                <li>Follow mixing instructions exactly</li>
+                                <li>Never microwave formula</li>
+                                <li>Store properly to prevent illness</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 11: Special Feeding Considerations -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>🍼 Special Feeding Considerations</h2>
+                    <div class="content-grid">
+                        <div class="content-card">
+                            <h3>Effects of Caffeine</h3>
+                            <ul>
+                                <li>Passes into breast milk</li>
+                                <li>Can cause irritability in babies</li>
+                                <li>May disrupt sleep patterns</li>
+                                <li>Limit maternal intake</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>Cleft Lip/Palate Challenges</h3>
+                            <ul>
+                                <li>Difficulty creating suction</li>
+                                <li>Problems with latching</li>
+                                <li>May need special bottles/nipples</li>
+                                <li>Requires patience and adaptation</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="highlight-box">
+                        <strong>Formula Safety Risks:</strong> Improper preparation can lead to foodborne illness - always follow sterile procedures
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 12: Review & Summary -->
+            <div class="slide">
+                <div class="slide-content">
+                    <h2>📝 Review & Key Takeaways</h2>
+                    <div class="content-grid">
+                        <div class="content-card">
+                            <h3>🔄 Remember the Process</h3>
+                            <ul>
+                                <li>Digestion: Mouth → Stomach → Intestines</li>
+                                <li>Absorption: Small intestine primary site</li>
+                                <li>Bioavailability: What body can use</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>🥗 Focus on Quality</h3>
+                            <ul>
+                                <li>Choose nutrient-dense foods</li>
+                                <li>Variety in diet is key</li>
+                                <li>Consider individual needs</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>👥 Address Special Needs</h3>
+                            <ul>
+                                <li>Allergies and intolerances</li>
+                                <li>Pregnancy requirements</li>
+                                <li>Infant feeding considerations</li>
+                            </ul>
+                        </div>
+                        <div class="content-card">
+                            <h3>🎯 Practical Application</h3>
+                            <ul>
+                                <li>Plan balanced meals</li>
+                                <li>Make informed food choices</li>
+                                <li>Promote lifelong health</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="highlight-box">
+                        <h3>🌟 Success in nutrition comes from understanding principles and applying them to real-life situations!</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="navigation">
+            <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">← Previous</button>
+            <span class="slide-counter">
+                <span id="currentSlide">1</span> / <span id="totalSlides">12</span>
+            </span>
+            <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">Next →</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlideIndex = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        
+        document.getElementById('totalSlides').textContent = totalSlides;
+
+        // Interactive Functions
+        function showQuizAnswer(element, correctAnswer) {
+            const options = element.querySelectorAll('.quiz-option');
+            options.forEach(option => {
+                const isCorrect = option.getAttribute('data-answer') === 'correct';
+                option.classList.add(isCorrect ? 'correct' : 'incorrect');
+                option.style.pointerEvents = 'none';
+            });
+        }
+
+        function highlightStep(element, info) {
+            // Remove previous highlights
+            document.querySelectorAll('.diagram-step').forEach(step => {
+                step.classList.remove('glow-effect');
+            });
+            
+            // Add highlight to clicked step
+            element.classList.add('glow-effect');
+            
+            // Show info
+            document.getElementById('step-info').innerHTML = `<strong>${element.textContent}:</strong> ${info}`;
+        }
+
+        function flipCard(card) {
+            card.classList.toggle('flipped');
+        }
+
+        function showNutrientInfo(nutrient) {
+            const info = {
+                'carbs': 'Body\'s main energy source. Found in grains, fruits, and vegetables. Should provide 45-65% of daily calories.',
+                'protein': 'Building blocks for muscles, enzymes, and hormones. Found in meat, beans, dairy, and nuts.',
+                'fats': 'Essential for brain function and vitamin absorption. Include healthy fats from olive oil, avocados, and fish.',
+                'vitamins': 'Regulate body processes. Water-soluble (B, C) need daily replacement. Fat-soluble (A, D, E, K) are stored.',
+                'minerals': 'Build strong bones and teeth, help muscles function. Include calcium, iron, potassium, and zinc.',
+                'water': 'Most important nutrient! Regulates temperature, transports nutrients, removes waste. Need 8+ cups daily.'
+            };
+            
+            // Remove glow from all
+            document.querySelectorAll('.diagram-step').forEach(step => {
+                step.classList.remove('glow-effect');
+            });
+            
+            // Add glow to clicked
+            event.target.classList.add('glow-effect');
+            
+            document.getElementById('nutrient-info').innerHTML = `<strong>${event.target.textContent}:</strong> ${info[nutrient]}`;
+        }
+
+        function toggleExpand(card) {
+            const expandable = card.querySelector('.expandable') || card;
+            const btn = card.querySelector('.expand-btn');
+            
+            if (expandable.classList.contains('collapsed')) {
+                expandable.classList.remove('collapsed');
+                expandable.classList.add('expanded');
+                if (btn) btn.textContent = '▲ Click to Collapse';
+            } else {
+                expandable.classList.remove('expanded');
+                expandable.classList.add('collapsed');
+                if (btn) btn.textContent = '▼ Click to Expand';
+            }
+        }
+
+        function showTimelineInfo(element, info) {
+            // Remove active from all
+            document.querySelectorAll('.timeline-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Add active to clicked
+            element.classList.add('active');
+            
+            // Show info
+            document.getElementById('timeline-info').innerHTML = `<strong>Nutritional Focus:</strong> ${info}`;
+        }
+
+        // Drag and Drop Functions
+        let draggedNutrient = null;
+        let droppedOrder = [];
+
+        function dragNutrient(event) {
+            draggedNutrient = event.target;
+            event.target.classList.add('dragging');
+            event.dataTransfer.setData('text/plain', '');
+        }
+
+        function allowDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('drag-over');
+        }
+
+        function dropNutrient(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('drag-over');
+            
+            if (draggedNutrient) {
+                const droppedArea = document.getElementById('dropped-nutrients');
+                const clonedElement = draggedNutrient.cloneNode(true);
+                clonedElement.draggable = false;
+                clonedElement.onclick = () => clonedElement.remove();
+                clonedElement.style.cursor = 'pointer';
+                clonedElement.title = 'Click to remove';
+                
+                droppedArea.appendChild(clonedElement);
+                draggedNutrient.style.opacity = '0.5';
+                draggedNutrient.draggable = false;
+                draggedNutrient.classList.remove('dragging');
+                
+                droppedOrder.push({
+                    nutrient: draggedNutrient.getAttribute('data-nutrient'),
+                    priority: draggedNutrient.getAttribute('data-priority')
+                });
+                
+                draggedNutrient = null;
+            }
+        }
+
+        function checkNutrientOrder() {
+            const correctOrder = ['carbs', 'protein', 'fats'];
+            const userOrder = droppedOrder.map(item => item.nutrient);
+            
+            const resultDiv = document.getElementById('dropped-nutrients');
+            
+            if (JSON.stringify(userOrder) === JSON.stringify(correctOrder)) {
+                resultDiv.innerHTML += '<br><div style="background: #2ecc71; color: white; padding: 10px; border-radius: 5px; margin-top: 10px;"><strong>🎉 Correct!</strong> Carbohydrates should be the primary energy source for teens!</div>';
+            } else {
+                resultDiv.innerHTML += '<br><div style="background: #e74c3c; color: white; padding: 10px; border-radius: 5px; margin-top: 10px;"><strong>❌ Try again!</strong> Remember: Carbs → Protein → Fats for energy priority</div>';
+            }
+        }
+
+        // Slide Navigation Functions
+        function showSlide(index) {
+            // Remove active class from all slides
+            slides.forEach(slide => {
+                slide.classList.remove('active', 'prev');
+            });
+            
+            // Add appropriate classes
+            slides[index].classList.add('active');
+            if (index > 0) {
+                slides[index - 1].classList.add('prev');
+            }
+            
+            // Update counter
+            document.getElementById('currentSlide').textContent = index + 1;
+            
+            // Update button states
+            document.getElementById('prevBtn').disabled = index === 0;
+            document.getElementById('nextBtn').disabled = index === totalSlides - 1;
+            
+            // Reset interactive elements when changing slides
+            resetSlideInteractions();
+            
+            // Add fade-in animation to content cards
+            setTimeout(() => {
+                const cards = slides[index].querySelectorAll('.content-card:not(.fade-in)');
+                cards.forEach((card, i) => {
+                    setTimeout(() => {
+                        card.classList.add('fade-in');
+                    }, i * 100);
+                });
+            }, 300);
+        }
+
+        function resetSlideInteractions() {
+            // Reset drag and drop
+            droppedOrder = [];
+            const draggables = document.querySelectorAll('.draggable-item');
+            draggables.forEach(item => {
+                item.style.opacity = '1';
+                item.draggable = true;
+            });
+            
+            // Reset quiz questions
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.classList.remove('correct', 'incorrect');
+                option.style.pointerEvents = 'auto';
+            });
+            
+            // Reset glow effects
+            document.querySelectorAll('.glow-effect').forEach(element => {
+                if (!element.classList.contains('.diagram-step')) {
+                    element.classList.remove('glow-effect');
+                }
+            });
+            
+            // Reset timeline
+            document.querySelectorAll('.timeline-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Reset flip cards
+            document.querySelectorAll('.flip-card').forEach(card => {
+                card.classList.remove('flipped');
+            });
+            
+            // Reset expandables
+            document.querySelectorAll('.expandable').forEach(expandable => {
+                expandable.classList.remove('expanded');
+                expandable.classList.add('collapsed');
+            });
+            
+            document.querySelectorAll('.expand-btn').forEach(btn => {
+                btn.textContent = '▼ Click to Expand';
+            });
+        }
+
+        function changeSlide(direction) {
+            const newIndex = currentSlideIndex + direction;
+            if (newIndex >= 0 && newIndex < totalSlides) {
+                currentSlideIndex = newIndex;
+                showSlide(currentSlideIndex);
+            }
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                changeSlide(1);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                changeSlide(-1);
+            }
+        });
+
+        // Drag event cleanup
+        document.addEventListener('dragend', (e) => {
+            if (e.target.classList.contains('draggable-item')) {
+                e.target.classList.remove('dragging');
+            }
+        });
+
+        document.addEventListener('dragleave', (e) => {
+            if (e.target.classList.contains('drag-drop-area')) {
+                e.target.classList.remove('drag-over');
+            }
+        });
+
+        // Initialize
+        showSlide(0);
+        
+        // Add some fun hover sound effects (optional)
+        function playHoverSound() {
+            // You could add audio feedback here if desired
+            // const audio = new Audio('data:audio/wav;base64,...');
+            // audio.play();
+        }
+    </script>
+</body>
+</html>
